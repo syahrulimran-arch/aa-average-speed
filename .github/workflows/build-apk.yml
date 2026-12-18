@@ -45,8 +45,15 @@ jobs:
       - name: Build debug APK and AAB
         run: |
           set +e
-          gradle --no-daemon :app:assembleDebug :app:bundleDebug 2>&1 | tee build.log
-          rc=${PIPESTATUS[0]}
+          # Retry up to 3 times: Maven repositories sometimes rate-limit runners (HTTP 429).
+          for attempt in 1 2 3; do
+            gradle --no-daemon :app:assembleDebug :app:bundleDebug 2>&1 | tee build.log
+            rc=${PIPESTATUS[0]}
+            [ "$rc" -eq 0 ] && break
+            grep -qE "status code 429|Could not resolve|Could not GET|timed out" build.log || break
+            echo "Dependency download failed (attempt $attempt), retrying in 30 s"
+            sleep 30
+          done
           if [ "$rc" -ne 0 ]; then
             # Surface the useful part of the log as annotations (visible in the run summary).
             {
