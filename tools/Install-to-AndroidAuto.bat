@@ -62,11 +62,21 @@ echo  Phone connected.
 echo.
 
 rem ---- 4. Install with Google Play recorded as the installer ------------
-echo  Removing any old copy of the app...
-%ADB% uninstall %PKG% >nul 2>&1
+rem Update in place first, so journey logs and settings kept in the app survive.
 echo  Installing. Watch the phone: vivo may ask you to confirm the install.
+%ADB% install -r -i com.android.vending "%APK%"
+if not errorlevel 1 goto :installed
+echo.
+echo  Updating in place did not work [usually a different signing key].
+echo  Journey files already saved in Downloads\AvgSpeed are not affected,
+echo  but logs kept only inside the app will be removed if you continue.
+choice /c YN /m " Remove the old copy and install fresh"
+if errorlevel 2 goto :fail
+%ADB% uninstall %PKG% >nul 2>&1
 %ADB% install -i com.android.vending "%APK%"
 if errorlevel 1 goto :fail
+
+:installed
 
 echo.
 echo  Installer check [should say installer=com.android.vending]:
