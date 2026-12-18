@@ -209,7 +209,7 @@ final class JourneyLogger {
             acc.add(d(r[2]), d(r[3]), l(r[1]), f(r[6]), f(r[5]));
         }
         long durationMs = l(rows.get(rows.size() - 1)[1]) - l(rows.get(0)[1]);
-        String summary = String.format(Locale.US, "%.1f km in %s, top speed %s km/h",
+        String summary = String.format(Locale.US, "%.1f km, %s, top %s km/h",
                 acc.distanceM / 1000.0, Readout.duration(durationMs),
                 acc.maxSpeedKmh > 0 ? String.valueOf(Math.round(acc.maxSpeedKmh)) : "--");
         try {

@@ -14,6 +14,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.LinearLayout;
@@ -105,65 +106,38 @@ public class MainActivity extends Activity {
         statusView.setText(r.statusLine);
         statusView.setTextColor(colorFor(r.status));
 
-        StringBuilder d = new StringBuilder();
-        d.append(r.nowLine);
-        float acc = tracker.accuracyM();
-        if (!Float.isNaN(acc)) {
-            d.append("  (GPS \u00b1").append(Math.round(acc)).append(" m)");
-        }
-        d.append('\n').append(r.distLine).append(", ").append(r.noteLine.toLowerCase());
+        StringBuilder d = new StringBuilder(r.nowLine);
+        d.append('\n').append(r.distLine);
         if (!r.bufferLine.isEmpty()) {
-            d.append('\n').append(r.bufferLine)
-                    .append(" against ").append(tracker.getLimitKmh()).append(" km/h");
+            d.append('\n').append(r.bufferLine);
         }
         detailView.setText(d.toString());
 
-        startButton.setText(tracker.isRunning() ? "Reset (new segment)" : "Start segment");
+        startButton.setText(tracker.isRunning() ? "Reset" : "Start");
         startButton.setEnabled(tracker.hasPermission());
-        stopButton.setText(tracker.isServiceRunning() ? "Stop tracking"
-                : "Start journey log only");
+        stopButton.setText(tracker.isServiceRunning() ? "Stop" : "Log only");
         stopButton.setEnabled(tracker.hasPermission());
-        limitButton.setText("Limit " + tracker.getLimitKmh() + " km/h (tap to change)");
+        limitButton.setText("Limit " + tracker.getLimitKmh());
 
         StringBuilder j = new StringBuilder();
         JourneyLogger journey = tracker.journey();
         if (journey != null) {
-            j.append("Journey log: recording since ")
+            j.append("Logging since ")
                     .append(new SimpleDateFormat("HH:mm", Locale.US)
                             .format(new Date(journey.startedAtMs())))
-                    .append(", ").append(Readout.km(journey.distanceM()))
-                    .append(", ").append(journey.points()).append(" GPS points");
+                    .append(", ").append(Readout.km(journey.distanceM()));
         } else {
-            j.append("Journey log: off. It starts when you open Avg Speed on the car screen, "
-                    + "or when you tap Start.");
+            j.append("Not logging");
         }
         String last = JourneyLogger.lastSummary(this);
         if (last != null) {
-            j.append("\nLast journey: ").append(last).append(JourneyLogger.lastExported(this)
-                    ? ". Saved in Downloads/AvgSpeed as GPX and CSV."
-                    : ". Saved in the app only. Use Share to send it.");
+            j.append("\nLast: ").append(last);
         }
         journeyView.setText(j.toString());
         shareButton.setEnabled(!JourneyLogger.lastFiles(this).isEmpty());
 
-        if (!tracker.hasPermission()) {
-            hintView.setText("Allow location access so the app can measure your speed. "
-                    + "If you said no, allow it in Settings, Apps, Avg Speed, Permissions.");
-        } else {
-            hintView.setText("How to use: tap Start (here or on the car screen) as you pass "
-                    + "the entry toll plaza. The average is GPS distance divided by the total "
-                    + "time since Start, including stops, like the toll-to-toll check. Tap "
-                    + "Reset at the next entry plaza. Tap Stop when you finish driving.\n\n"
-                    + "Tip: tap Start here once before you drive off. Android then keeps "
-                    + "counting even while Waze or Google Maps is on the car screen.\n\n"
-                    + "Every journey is logged from when tracking starts until it stops "
-                    + "(Stop, or 2 minutes after Android Auto disconnects). The GPX file "
-                    + "opens in Google Earth or Google My Maps. The CSV opens in Excel, with "
-                    + "one row per second: time, position, speed, accuracy and the segment "
-                    + "average at that moment.\n\n"
-                    + "GPS distance can read slightly short, so treat amber as a warning "
-                    + "and keep a margin below the limit.");
-        }
+        hintView.setText("Allow location in Settings");
+        hintView.setVisibility(tracker.hasPermission() ? View.GONE : View.VISIBLE);
     }
 
     private static int colorFor(SpeedTracker.Status status) {
@@ -185,7 +159,7 @@ public class MainActivity extends Activity {
         col.setOrientation(LinearLayout.VERTICAL);
         col.setPadding(pad, pad, pad, pad);
 
-        TextView title = text("Average speed this segment", 16, false);
+        TextView title = text("Average speed", 16, false);
         col.addView(title);
 
         avgView = text("-- km/h", 56, true);
@@ -198,14 +172,14 @@ public class MainActivity extends Activity {
         detailView.setPadding(0, dp(12), 0, dp(12));
         col.addView(detailView);
 
-        startButton = button("Start segment");
+        startButton = button("Start");
         startButton.setOnClickListener(v -> {
             tracker.startSegment(this);
             render();
         });
         col.addView(startButton);
 
-        stopButton = button("Stop tracking");
+        stopButton = button("Stop");
         stopButton.setOnClickListener(v -> {
             if (tracker.isServiceRunning()) {
                 tracker.stopAll(this);
@@ -216,7 +190,7 @@ public class MainActivity extends Activity {
         });
         col.addView(stopButton);
 
-        limitButton = button("Limit 110 km/h");
+        limitButton = button("Limit 110");
         limitButton.setOnClickListener(v -> {
             tracker.cycleLimit();
             render();
@@ -227,7 +201,7 @@ public class MainActivity extends Activity {
         journeyView.setPadding(0, dp(16), 0, 0);
         col.addView(journeyView);
 
-        shareButton = button("Share last journey (GPX and CSV)");
+        shareButton = button("Share last journey");
         shareButton.setOnClickListener(v -> shareLastJourney());
         col.addView(shareButton);
 
@@ -252,7 +226,7 @@ public class MainActivity extends Activity {
                 uris.add(FileProvider.getUriForFile(this, getPackageName() + ".files", f));
             }
         } catch (IllegalArgumentException e) {
-            Toast.makeText(this, "Could not share the journey files", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "Could not share", Toast.LENGTH_SHORT).show();
             return;
         }
         Intent send = new Intent(Intent.ACTION_SEND_MULTIPLE);

@@ -122,9 +122,7 @@ public class AvgSpeedScreen extends Screen implements DefaultLifecycleObserver {
                 .setTitle("Allow on phone")
                 .setOnClickListener(this::requestLocation)
                 .build();
-        return new MessageTemplate.Builder(
-                "Avg Speed needs location access to measure your speed. "
-                        + "Tap Allow on phone, or open Avg Speed on your phone once.")
+        return new MessageTemplate.Builder("Allow location on your phone")
                 .setTitle("Avg Speed")
                 .setHeaderAction(Action.APP_ICON)
                 .addAction(allow)
@@ -141,7 +139,7 @@ public class AvgSpeedScreen extends Screen implements DefaultLifecycleObserver {
                         invalidate();
                     });
         } catch (RuntimeException e) {
-            CarToast.makeText(getCarContext(), "Open Avg Speed on your phone",
+            CarToast.makeText(getCarContext(), "Open Avg Speed on phone",
                     CarToast.LENGTH_LONG).show();
         }
     }

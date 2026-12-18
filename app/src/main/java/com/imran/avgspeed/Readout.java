@@ -34,25 +34,25 @@ final class Readout {
         String statusLine;
         switch (status) {
             case IDLE:
-                statusLine = "Tap Start at the entry toll plaza";
+                statusLine = "Tap Start at toll";
                 break;
             case MEASURING:
-                statusLine = "Measuring, limit " + limit;
+                statusLine = "Measuring";
                 break;
             case OVER:
-                statusLine = "Above " + limit + " average, slow down";
+                statusLine = "Over " + limit + ", slow down";
                 break;
             case NEAR:
-                statusLine = "Close to " + limit + ", ease off";
+                statusLine = "Near " + limit;
                 break;
             default:
-                statusLine = "OK, under " + limit + " average";
+                statusLine = "OK, under " + limit;
                 break;
         }
 
         String nowLine;
         if (!t.hasPermission()) {
-            nowLine = "Location not allowed";
+            nowLine = "No location access";
         } else if (t.hasFix()) {
             nowLine = "Now " + speed(t.speedKmh()) + " km/h";
         } else if (t.isListening()) {
@@ -63,22 +63,22 @@ final class Readout {
 
         String bufferLine = "";
         if (!Double.isNaN(avg)) {
-            bufferLine = "Time buffer " + signedDuration(t.bufferMs());
+            bufferLine = "Buffer " + signedDuration(t.bufferMs());
         }
 
         String distLine = km(t.distanceM()) + " in " + duration(t.elapsedMs());
 
         String noteLine;
         if (t.isRunning() && !t.isServiceRunning()) {
-            noteLine = "Counting only while this screen is open";
+            noteLine = "Counts while open";
         } else if (t.isRunning()) {
             noteLine = "Since Start";
         } else if (t.isServiceRunning()) {
-            noteLine = "Journey log on";
+            noteLine = "Logging";
         } else if (t.hasResult()) {
             noteLine = "Stopped";
         } else {
-            noteLine = "Not running";
+            noteLine = "Off";
         }
 
         return new Readout(status, avgLine, statusLine, nowLine, bufferLine, distLine,

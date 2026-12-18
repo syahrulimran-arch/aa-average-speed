@@ -46,7 +46,7 @@ public class TrackerService extends Service {
         NotificationManager nm = getSystemService(NotificationManager.class);
         if (nm != null) {
             NotificationChannel channel = new NotificationChannel(CHANNEL_ID,
-                    "Average speed tracking", NotificationManager.IMPORTANCE_LOW);
+                    "Tracking", NotificationManager.IMPORTANCE_LOW);
             channel.setShowBadge(false);
             nm.createNotificationChannel(channel);
         }
@@ -115,11 +115,10 @@ public class TrackerService extends Service {
                 new Intent(this, TrackerService.class).setAction(ACTION_STOP),
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         JourneyLogger j = tracker.journey();
-        String title = tracker.isRunning() ? r.avgLine : "Avg Speed is logging this journey";
+        String title = tracker.isRunning() ? r.avgLine : "Logging journey";
         String text = tracker.isRunning()
                 ? r.distLine + ", " + r.statusLine
-                : (j != null ? Readout.km(j.distanceM()) + " so far. " : "")
-                        + "Tap Start on the car screen at the entry toll plaza";
+                : (j != null ? Readout.km(j.distanceM()) : "");
         return new NotificationCompat.Builder(this, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_stat_speed)
                 .setContentTitle(title)
