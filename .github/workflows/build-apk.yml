@@ -1,0 +1,86 @@
+name: Build APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    # Pinned: ubuntu-latest is migrating to Ubuntu 26. 24.04 ships with the Android SDK.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        run: |
+          if [ -z "$ANDROID_HOME" ] || [ ! -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
+            echo "Preinstalled SDK not found, downloading command-line tools"
+            export ANDROID_HOME="$HOME/android-sdk"
+            mkdir -p "$ANDROID_HOME/cmdline-tools"
+            curl -fsSL -o /tmp/cmdtools.zip https://dl.google.com/android/repository/commandlinetools-linux-13114758_latest.zip
+            unzip -q /tmp/cmdtools.zip -d "$ANDROID_HOME/cmdline-tools"
+            mv "$ANDROID_HOME/cmdline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
+          fi
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" --install "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+
+      - name: Install Gradle 8.13
+        run: |
+          curl -fsSL -o /tmp/gradle.zip https://services.gradle.org/distributions/gradle-8.13-bin.zip
+          unzip -q /tmp/gradle.zip -d "$HOME"
+          echo "$HOME/gradle-8.13/bin" >> "$GITHUB_PATH"
+
+      - name: Build debug APK and AAB
+        run: |
+          set +e
+          gradle --no-daemon :app:assembleDebug :app:bundleDebug 2>&1 | tee build.log
+          rc=${PIPESTATUS[0]}
+          if [ "$rc" -ne 0 ]; then
+            # Surface the useful part of the log as annotations (visible in the run summary).
+            {
+              grep -E -A3 "error:|^e: |^ERROR:" build.log
+              sed -n '/What went wrong/,/\* Try:/p' build.log
+            } | head -150 > errors.txt
+            [ -s errors.txt ] || tail -60 build.log > errors.txt
+            split -l 12 errors.txt chunk_
+            for f in chunk_*; do
+              msg=$(sed -e 's/%/%25/g' "$f" | awk 'BEGIN{ORS="%0A"}{print}')
+              echo "::error title=Gradle build error::${msg}"
+            done
+          fi
+          exit $rc
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AvgSpeedAA-debug
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            app/build/outputs/bundle/debug/app-debug.aab
+
+      # Rolling "latest-debug" release so the APK can be downloaded directly on the phone.
+      - name: Publish to the latest-debug release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk AvgSpeedAA-debug.apk
+          cp app/build/outputs/bundle/debug/app-debug.aab AvgSpeedAA-debug.aab
+          zip -j AvgSpeedAA-Installer.zip tools/Install-to-AndroidAuto.bat tools/Check-AndroidAuto.bat AvgSpeedAA-debug.apk
+          gh release delete latest-debug -R "$GITHUB_REPOSITORY" --yes --cleanup-tag || true
+          gh release create latest-debug AvgSpeedAA-Installer.zip AvgSpeedAA-debug.apk AvgSpeedAA-debug.aab \
+            -R "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --prerelease \
+            --title "Latest debug build (${GITHUB_SHA::7})" \
+            --notes "Debug build from commit ${GITHUB_SHA}. For Android Auto in the car: download AvgSpeedAA-Installer.zip on a Windows PC, extract it, and double-click Install-to-AndroidAuto.bat with the phone connected by USB."

@@ -1,0 +1,53 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.imran.avgspeed'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId "com.imran.avgspeed"
+        minSdk 28
+        // Deliberately 29. This app is sideloaded, not published on Google Play, so it
+        // does not need Play's target level. Targeting 29 lets the car screen's Start
+        // button launch the GPS foreground service while the phone sits locked in the
+        // car. Android 12+ blocks that for apps targeting 31 or higher.
+        targetSdk 29
+        versionCode 1
+        versionName "0.1.0"
+    }
+
+    // Fixed debug key committed with the project, so every GitHub Actions build is
+    // signed the same way and a new APK installs over the previous one.
+    signingConfigs {
+        debug {
+            storeFile file("debug.keystore")
+            storePassword "android"
+            keyAlias "androiddebugkey"
+            keyPassword "android"
+        }
+    }
+
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.debug
+        }
+        release {
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    // Align kotlin-stdlib / -jdk7 / -jdk8 to one version (avoids duplicate class errors).
+    implementation platform("org.jetbrains.kotlin:kotlin-bom:1.8.22")
+    implementation "androidx.car.app:app:1.7.0"
+    implementation "androidx.car.app:app-projected:1.7.0"
+    implementation "androidx.core:core:1.13.1"
+}
