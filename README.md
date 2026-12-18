@@ -20,6 +20,17 @@ The average is the GPS distance divided by the total time since Start, stops inc
 
 If Avg Speed does not appear on the car screen, run `Check-AndroidAuto.bat` and send the report.
 
+## Journey log
+
+Every journey is recorded, one GPS fix per second, from when tracking starts until it stops. Tracking starts when you open Avg Speed on the car screen, tap Start, or tap **Start journey log only** on the phone. It stops when you tap **Stop tracking** or 2 minutes after Android Auto disconnects.
+
+When a journey ends, two files are saved in **Downloads/AvgSpeed** (named like `AvgSpeed_2026-12-19_081203`):
+
+- **GPX**: the route as a track, split at every Start or Reset, with a waypoint at the start and end of each segment showing its average speed. Opens in Google Earth, Google My Maps and most map apps.
+- **CSV**: one row per fix with local time, latitude, longitude, altitude, GPS speed, accuracy, bearing, segment number, and the segment distance, time and average at that moment. Opens in Excel.
+
+The phone screen shows the last journey's distance and time, with a **Share last journey** button. If the app is closed mid-journey, the log is kept and saved the next time the app starts.
+
 ## Using it
 
 - Before driving off, open Avg Speed on the phone and tap **Start segment** once. Android then keeps counting while Waze or Google Maps is on the car screen.

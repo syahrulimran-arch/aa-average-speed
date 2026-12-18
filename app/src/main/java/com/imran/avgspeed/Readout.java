@@ -73,6 +73,8 @@ final class Readout {
             noteLine = "Counting only while this screen is open";
         } else if (t.isRunning()) {
             noteLine = "Since Start";
+        } else if (t.isServiceRunning()) {
+            noteLine = "Journey log on";
         } else if (t.hasResult()) {
             noteLine = "Stopped";
         } else {

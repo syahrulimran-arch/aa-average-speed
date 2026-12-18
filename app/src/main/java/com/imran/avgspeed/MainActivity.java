@@ -2,6 +2,11 @@ package com.imran.avgspeed;
 
 import android.Manifest;
 import android.app.Activity;
+import android.content.ClipData;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.os.Build;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.Bundle;
@@ -14,6 +19,16 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.core.content.FileProvider;
+
+import java.io.File;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.List;
+import java.util.Locale;
 
 /** Phone screen: permission, live readout, and Start, Stop and Limit buttons. */
 public class MainActivity extends Activity {
@@ -35,16 +50,29 @@ public class MainActivity extends Activity {
     private Button startButton;
     private Button stopButton;
     private Button limitButton;
+    private TextView journeyView;
+    private Button shareButton;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         tracker = SpeedTracker.get(this);
         setContentView(buildUi());
+        List<String> need = new ArrayList<>();
         if (!tracker.hasPermission()) {
-            requestPermissions(new String[]{
-                    Manifest.permission.ACCESS_FINE_LOCATION,
-                    Manifest.permission.ACCESS_COARSE_LOCATION}, 1);
+            need.add(Manifest.permission.ACCESS_FINE_LOCATION);
+            need.add(Manifest.permission.ACCESS_COARSE_LOCATION);
+        }
+        if (Build.VERSION.SDK_INT < 29 && checkSelfPermission(
+                Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+            // Android 9 only: needed to save journey files in Downloads.
+            need.add(Manifest.permission.WRITE_EXTERNAL_STORAGE);
+        }
+        if (!need.isEmpty()) {
+            requestPermissions(need.toArray(new String[0]), 1);
+        }
+        if (tracker.journey() == null) {
+            JourneyLogger.recoverAsync(this);
         }
     }
 
@@ -92,8 +120,31 @@ public class MainActivity extends Activity {
 
         startButton.setText(tracker.isRunning() ? "Reset (new segment)" : "Start segment");
         startButton.setEnabled(tracker.hasPermission());
-        stopButton.setEnabled(tracker.isRunning() || tracker.isServiceRunning());
+        stopButton.setText(tracker.isServiceRunning() ? "Stop tracking"
+                : "Start journey log only");
+        stopButton.setEnabled(tracker.hasPermission());
         limitButton.setText("Limit " + tracker.getLimitKmh() + " km/h (tap to change)");
+
+        StringBuilder j = new StringBuilder();
+        JourneyLogger journey = tracker.journey();
+        if (journey != null) {
+            j.append("Journey log: recording since ")
+                    .append(new SimpleDateFormat("HH:mm", Locale.US)
+                            .format(new Date(journey.startedAtMs())))
+                    .append(", ").append(Readout.km(journey.distanceM()))
+                    .append(", ").append(journey.points()).append(" GPS points");
+        } else {
+            j.append("Journey log: off. It starts when you open Avg Speed on the car screen, "
+                    + "or when you tap Start.");
+        }
+        String last = JourneyLogger.lastSummary(this);
+        if (last != null) {
+            j.append("\nLast journey: ").append(last).append(JourneyLogger.lastExported(this)
+                    ? ". Saved in Downloads/AvgSpeed as GPX and CSV."
+                    : ". Saved in the app only. Use Share to send it.");
+        }
+        journeyView.setText(j.toString());
+        shareButton.setEnabled(!JourneyLogger.lastFiles(this).isEmpty());
 
         if (!tracker.hasPermission()) {
             hintView.setText("Allow location access so the app can measure your speed. "
@@ -105,6 +156,11 @@ public class MainActivity extends Activity {
                     + "Reset at the next entry plaza. Tap Stop when you finish driving.\n\n"
                     + "Tip: tap Start here once before you drive off. Android then keeps "
                     + "counting even while Waze or Google Maps is on the car screen.\n\n"
+                    + "Every journey is logged from when tracking starts until it stops "
+                    + "(Stop, or 2 minutes after Android Auto disconnects). The GPX file "
+                    + "opens in Google Earth or Google My Maps. The CSV opens in Excel, with "
+                    + "one row per second: time, position, speed, accuracy and the segment "
+                    + "average at that moment.\n\n"
                     + "GPS distance can read slightly short, so treat amber as a warning "
                     + "and keep a margin below the limit.");
         }
@@ -149,9 +205,13 @@ public class MainActivity extends Activity {
         });
         col.addView(startButton);
 
-        stopButton = button("Stop");
+        stopButton = button("Stop tracking");
         stopButton.setOnClickListener(v -> {
-            tracker.stopAll(this);
+            if (tracker.isServiceRunning()) {
+                tracker.stopAll(this);
+            } else {
+                tracker.startService(this);
+            }
             render();
         });
         col.addView(stopButton);
@@ -163,6 +223,14 @@ public class MainActivity extends Activity {
         });
         col.addView(limitButton);
 
+        journeyView = text("", 15, false);
+        journeyView.setPadding(0, dp(16), 0, 0);
+        col.addView(journeyView);
+
+        shareButton = button("Share last journey (GPX and CSV)");
+        shareButton.setOnClickListener(v -> shareLastJourney());
+        col.addView(shareButton);
+
         hintView = text("", 14, false);
         hintView.setPadding(0, dp(16), 0, 0);
         col.addView(hintView);
@@ -171,6 +239,32 @@ public class MainActivity extends Activity {
         scroll.addView(col, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         return scroll;
+    }
+
+    private void shareLastJourney() {
+        List<File> files = JourneyLogger.lastFiles(this);
+        if (files.isEmpty()) {
+            return;
+        }
+        ArrayList<Uri> uris = new ArrayList<>();
+        try {
+            for (File f : files) {
+                uris.add(FileProvider.getUriForFile(this, getPackageName() + ".files", f));
+            }
+        } catch (IllegalArgumentException e) {
+            Toast.makeText(this, "Could not share the journey files", Toast.LENGTH_LONG).show();
+            return;
+        }
+        Intent send = new Intent(Intent.ACTION_SEND_MULTIPLE);
+        send.setType("*/*");
+        send.putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris);
+        ClipData clip = ClipData.newRawUri(null, uris.get(0));
+        for (int i = 1; i < uris.size(); i++) {
+            clip.addItem(new ClipData.Item(uris.get(i)));
+        }
+        send.setClipData(clip);
+        send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        startActivity(Intent.createChooser(send, "Share journey"));
     }
 
     private TextView text(String s, int sp, boolean bold) {

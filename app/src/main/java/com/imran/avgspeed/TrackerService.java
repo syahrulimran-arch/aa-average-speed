@@ -15,7 +15,10 @@ import android.os.Looper;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.ServiceCompat;
 
-/** Foreground service that keeps GPS running while the phone is locked or Waze is in front. */
+/**
+ * Foreground service that keeps GPS running while the phone is locked or Waze is in front.
+ * While it runs, every fix is also written to the journey log.
+ */
 public class TrackerService extends Service {
 
     public static final String ACTION_STOP = "com.imran.avgspeed.STOP";
@@ -68,6 +71,7 @@ public class TrackerService extends Service {
                 return START_NOT_STICKY;
             }
             tracker.setServiceRunning(true);
+            tracker.beginJourney(this);
             tracker.acquire("service");
             handler.postDelayed(refresh, NOTIFICATION_REFRESH_MS);
         }
@@ -79,6 +83,7 @@ public class TrackerService extends Service {
         handler.removeCallbacks(refresh);
         if (foreground) {
             tracker.release("service");
+            tracker.endJourney();
             foreground = false;
         }
         tracker.setServiceRunning(false);
@@ -109,10 +114,12 @@ public class TrackerService extends Service {
         PendingIntent stop = PendingIntent.getService(this, 1,
                 new Intent(this, TrackerService.class).setAction(ACTION_STOP),
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        String title = tracker.isRunning() ? r.avgLine : "Avg Speed is ready";
+        JourneyLogger j = tracker.journey();
+        String title = tracker.isRunning() ? r.avgLine : "Avg Speed is logging this journey";
         String text = tracker.isRunning()
                 ? r.distLine + ", " + r.statusLine
-                : "Tap Start on the car screen at the entry toll plaza";
+                : (j != null ? Readout.km(j.distanceM()) + " so far. " : "")
+                        + "Tap Start on the car screen at the entry toll plaza";
         return new NotificationCompat.Builder(this, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_stat_speed)
                 .setContentTitle(title)

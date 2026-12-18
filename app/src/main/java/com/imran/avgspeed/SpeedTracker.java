@@ -70,6 +70,8 @@ public final class SpeedTracker implements LocationListener {
 
     private boolean listening;
     private boolean serviceRunning;
+    private JourneyLogger journey;
+    private int segmentNumber;
 
     private boolean running;
     private boolean hasResult;
@@ -142,6 +144,7 @@ public final class SpeedTracker implements LocationListener {
 
     /** Starts a new segment now, or restarts it if one is running. */
     public void startSegment(@NonNull Context context) {
+        segmentNumber++;
         running = true;
         hasResult = true;
         startMs = SystemClock.elapsedRealtime();
@@ -182,6 +185,32 @@ public final class SpeedTracker implements LocationListener {
 
     void setServiceRunning(boolean value) {
         serviceRunning = value;
+    }
+
+    /** Starts recording every GPS fix to a journey log. Called by the tracking service. */
+    void beginJourney(@NonNull Context context) {
+        endJourney();
+        segmentNumber = running ? 1 : 0;
+        JourneyLogger.recoverAsync(context);
+        journey = JourneyLogger.begin(context);
+    }
+
+    /** Closes the journey log; its GPX and CSV are then saved in the background. */
+    void endJourney() {
+        if (journey != null) {
+            journey.finish();
+            journey = null;
+        }
+    }
+
+    /** The journey being recorded, or null. */
+    JourneyLogger journey() {
+        return journey;
+    }
+
+    /** Number of the running average speed segment within the journey, or 0 if none. */
+    public int currentSegment() {
+        return running ? segmentNumber : 0;
     }
 
     public boolean isServiceRunning() {
@@ -296,9 +325,15 @@ public final class SpeedTracker implements LocationListener {
         accuracyM = loc.hasAccuracy() ? loc.getAccuracy() : Float.NaN;
         speedMps = loc.hasSpeed() ? loc.getSpeed() : Float.NaN;
 
-        if (!running) {
-            return;
+        if (running) {
+            addToSegment(loc);
         }
+        if (journey != null) {
+            journey.log(loc, this);
+        }
+    }
+
+    private void addToSegment(@NonNull Location loc) {
         if (!loc.hasAccuracy() || loc.getAccuracy() > MAX_ACCURACY_M) {
             return;
         }

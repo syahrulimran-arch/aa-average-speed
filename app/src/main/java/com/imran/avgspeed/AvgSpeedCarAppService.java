@@ -35,7 +35,11 @@ public class AvgSpeedCarAppService extends CarAppService {
         session.getLifecycle().addObserver(new DefaultLifecycleObserver() {
             @Override
             public void onCreate(@NonNull LifecycleOwner owner) {
-                SpeedTracker.get(appContext).onCarConnected();
+                SpeedTracker tracker = SpeedTracker.get(appContext);
+                tracker.onCarConnected();
+                // Opening Avg Speed on the car screen starts tracking, so the whole
+                // journey is logged even before the first Start.
+                tracker.startService(appContext);
             }
 
             @Override

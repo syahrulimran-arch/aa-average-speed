@@ -14,8 +14,8 @@ android {
         // button launch the GPS foreground service while the phone sits locked in the
         // car. Android 12+ blocks that for apps targeting 31 or higher.
         targetSdk 29
-        versionCode 1
-        versionName "0.1.0"
+        versionCode 2
+        versionName "0.2.0"
     }
 
     // Fixed debug key committed with the project, so every GitHub Actions build is
