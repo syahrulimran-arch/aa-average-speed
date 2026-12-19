@@ -19,6 +19,7 @@ import android.widget.Spinner;
 import android.widget.TextView;
 
 import org.osmdroid.config.Configuration;
+import org.osmdroid.config.IConfigurationProvider;
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory;
 import org.osmdroid.util.BoundingBox;
 import org.osmdroid.util.GeoPoint;
@@ -68,7 +69,7 @@ public class JourneyMapActivity extends Activity {
         super.onCreate(savedInstanceState);
         setTitle("Journey map");
 
-        Configuration cfg = Configuration.getInstance();
+        IConfigurationProvider cfg = Configuration.getInstance();
         cfg.load(this, getSharedPreferences("osmdroid", MODE_PRIVATE));
         cfg.setUserAgentValue(getPackageName());
         File base = new File(getCacheDir(), "osmdroid");
