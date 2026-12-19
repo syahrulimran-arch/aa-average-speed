@@ -16,6 +16,7 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -135,6 +136,15 @@ public class MainActivity extends Activity {
         }
         journeyView.setText(j.toString());
         shareButton.setEnabled(!JourneyLogger.lastFiles(this).isEmpty());
+
+        // While tracking, keep the phone awake and show the app over the lock screen.
+        boolean tracking = tracker.isRunning() || tracker.isServiceRunning();
+        if (tracking) {
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        } else {
+            getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        }
+        setShowWhenLocked(tracking);
 
         hintView.setText("Allow location in Settings");
         hintView.setVisibility(tracker.hasPermission() ? View.GONE : View.VISIBLE);
