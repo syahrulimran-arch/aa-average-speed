@@ -11,14 +11,27 @@ A small Android Auto app that shows your **average speed since a point you choos
 
 The average is the GPS distance divided by the total time since Start, stops included, which is how a toll-to-toll check works.
 
-## Install (same route as Amap AA Bridge)
+## Install
 
-1. Open the **Releases** page of this repo and download `AvgSpeedAA-Installer.zip` on a Windows PC.
-2. Extract it, connect the phone by USB with USB debugging on, and double-click `Install-to-AndroidAuto.bat`. It installs the APK with Google Play recorded as the installer, which Android Auto needs.
-3. Follow the steps it prints: turn on **Unknown sources** in Android Auto's developer settings, and tick **Avg Speed** in Customize launcher.
-4. Open **Avg Speed** on the phone once and allow location.
+Android Auto only lists an app like this if Android records Google Play as its installer. Tapping the APK on the phone records the phone's own installer, so Android Auto hides the app and it never appears in Customize launcher.
 
-If Avg Speed does not appear on the car screen, run `Check-AndroidAuto.bat` and send the report.
+**Recommended, on the phone only: UnknownAuto**
+
+1. Install [UnknownAuto](https://github.com/GitMag/UnknownAuto/releases) and allow it to install unknown apps.
+2. Set up Shizuku once, as the [UnknownAuto wiki](https://github.com/GitMag/UnknownAuto/wiki) shows: turn on Developer options, pair Shizuku through Wireless debugging (Wi-Fi needed, no PC), and tap Start.
+3. In UnknownAuto, tap **Load APK**, pick `AvgSpeedAA-debug.apk`, tap **Install**, and allow UnknownAuto in Shizuku. A green tick means Android Auto should accept it.
+
+Shizuku is only needed when installing or updating, not while driving.
+
+**Alternative, with a Windows PC:** extract `AvgSpeedAA-Installer.zip`, connect the phone by USB with USB debugging on, and run `Install-to-AndroidAuto.bat`. On some newer Android versions Android Auto still ignores apps installed this way. If so, use UnknownAuto.
+
+**Then, either way:**
+
+1. In Android Auto settings, tap **Version** 10 times, open Developer settings from the menu and turn on **Unknown sources**.
+2. In Android Auto settings, open **Customize launcher** and tick **Avg Speed**.
+3. Open Avg Speed on the phone once and allow location.
+
+Install every update the same way. An update installed by tapping the APK makes Android Auto hide the app again.
 
 ## Journey log
 
