@@ -230,7 +230,7 @@ final class JourneyLogger {
                 .apply();
     }
 
-    private static List<String[]> readRows(File csv) {
+    static List<String[]> readRows(File csv) {
         List<String[]> rows = new ArrayList<>();
         try (BufferedReader r = new BufferedReader(new FileReader(csv))) {
             String line;
@@ -407,6 +407,28 @@ final class JourneyLogger {
             }
         }
         return files;
+    }
+
+    /** Name of the journey being recorded, or null. */
+    @Nullable
+    static String activeBase() {
+        return activeBase;
+    }
+
+    /** All journeys kept in the app, newest first (names sort by date and time). */
+    static List<String> journeyBases(Context context) {
+        List<String> out = new ArrayList<>();
+        File[] files = journeyDir(context.getApplicationContext()).listFiles();
+        if (files != null) {
+            for (File f : files) {
+                String n = f.getName();
+                if (n.endsWith(".csv") && f.length() > HEADER.length() + 1) {
+                    out.add(n.substring(0, n.length() - 4));
+                }
+            }
+        }
+        java.util.Collections.sort(out, java.util.Collections.reverseOrder());
+        return out;
     }
 
     static File journeyDir(Context app) {

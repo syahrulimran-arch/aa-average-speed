@@ -211,6 +211,11 @@ public class MainActivity extends Activity {
         journeyView.setPadding(0, dp(16), 0, 0);
         col.addView(journeyView);
 
+        Button mapButton = button("Journey map");
+        mapButton.setOnClickListener(v ->
+                startActivity(new Intent(this, JourneyMapActivity.class)));
+        col.addView(mapButton);
+
         shareButton = button("Share last journey");
         shareButton.setOnClickListener(v -> shareLastJourney());
         col.addView(shareButton);

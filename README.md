@@ -29,7 +29,9 @@ When a journey ends, two files are saved in **Downloads/AvgSpeed** (named like `
 - **GPX**: the route as a track, split at every Start or Reset, with a waypoint at the start and end of each segment showing its average speed. Opens in Google Earth, Google My Maps and most map apps.
 - **CSV**: one row per fix with local time, latitude, longitude, altitude, GPS speed, accuracy, bearing, segment number, and the segment distance, time and average at that moment. Opens in Excel.
 
-The phone screen shows the last journey's distance and time, with a **Share last journey** button. If the app is closed mid-journey, the log is kept and saved the next time the app starts.
+The phone screen shows the last journey's distance and time, with a **Share last journey** button.
+
+**Journey map** on the phone shows any journey, or the one being recorded, on an OpenStreetMap map. The route is coloured by speed against your limit (green under, amber near, red over), and a marker at each segment end shows its average. Map tiles need mobile data the first time an area is viewed. If the app is closed mid-journey, the log is kept and saved the next time the app starts.
 
 ## Using it
 

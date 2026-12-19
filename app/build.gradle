@@ -14,8 +14,8 @@ android {
         // button launch the GPS foreground service while the phone sits locked in the
         // car. Android 12+ blocks that for apps targeting 31 or higher.
         targetSdk 29
-        versionCode 4
-        versionName "0.2.2"
+        versionCode 5
+        versionName "0.3.0"
     }
 
     // Fixed debug key committed with the project, so every GitHub Actions build is
@@ -50,4 +50,6 @@ dependencies {
     implementation "androidx.car.app:app:1.7.0"
     implementation "androidx.car.app:app-projected:1.7.0"
     implementation "androidx.core:core:1.13.1"
+    // OpenStreetMap map for the journey map (no API key needed).
+    implementation "org.osmdroid:osmdroid-android:6.1.20"
 }
